@@ -86,11 +86,11 @@ classTypeDefinition
     ;
 
 templateTypeDefinition
-    : importStatement* TEMPLATE templateVariableList? SEMI fieldDefinition* constructorDefinition* methodDefinition*
+    : importStatement* TEMPLATE templateVariableList? SEMI typeDefinition
     ;
 
 templateInstanceTypeDefinition
-    : importStatement* AS typeIdentifier templateVariableList? SEMI
+    : importStatement* LET TEMPLATE typeIdentifier templateValueList? SEMI
     ;
 
 templateVariableList
@@ -98,6 +98,15 @@ templateVariableList
     ;
 
 templateVariable
+    : typeIdentifier
+    | SymbolIdentifier
+    ;
+
+templateValueList
+    : LBRACE LBRACE templateValue (COMMA templateValue)* RBRACE RBRACE
+    ;
+
+templateValue
     : typeIdentifier
     | expression
     ;

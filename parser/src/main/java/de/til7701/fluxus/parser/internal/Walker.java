@@ -438,24 +438,29 @@ public final class Walker extends FluxusParserBaseVisitor<Node> {
         List<TypeDefinition.TemplateVariable> templateVariables = ctx.templateVariableList().templateVariable().stream()
                 .map(tvCtx -> (TypeDefinition.TemplateVariable) visit(tvCtx))
                 .toList();
-        List<TypeDefinition.ClassFieldDefinition> fields = ctx.fieldDefinition().stream()
-                .map(cfdCtx -> (TypeDefinition.ClassFieldDefinition) visit(cfdCtx))
-                .toList();
-        List<TypeDefinition.ConstructorDefinition> constructors = ctx.constructorDefinition().stream()
-                .map(cdCtx -> (TypeDefinition.ConstructorDefinition) visit(cdCtx))
-                .toList();
-        List<TypeDefinition.MethodDefinition> methods = ctx.methodDefinition().stream()
-                .map(mdCtx -> (TypeDefinition.MethodDefinition) visit(mdCtx))
-                .toList();
+        TypeDefinition body = (TypeDefinition) visit(ctx.typeDefinition());
         return new TypeDefinition.TemplateDefinition(
                 createSpan(ctx),
                 imports,
                 List.of(),
                 templateVariables,
-                fields,
-                constructors,
-                methods
+                body
         );
+    }
+
+    @Override
+    public Node visitTemplateVariable(FluxusParser.TemplateVariableContext ctx) {
+        if (ctx.typeIdentifier() != null) {
+            return new TypeDefinition.TemplateVariable.Type(
+                    createSpan(ctx),
+                    (Type) visit(ctx.typeIdentifier())
+            );
+        } else {
+            return new TypeDefinition.TemplateVariable.Symbol(
+                    createSpan(ctx),
+                    new Expression.Symbol(createSpan(ctx), ctx.getText())
+            );
+        }
     }
 
     @Override
@@ -463,7 +468,7 @@ public final class Walker extends FluxusParserBaseVisitor<Node> {
         List<Statement.Import> imports = ctx.importStatement().stream()
                 .map(tmCtx -> (Statement.Import) visit(tmCtx))
                 .toList();
-        List<TypeDefinition.TemplateVariable> templateVariables = ctx.templateVariableList().templateVariable().stream()
+        List<TypeDefinition.TemplateVariable> templateVariables = ctx.templateValueList().templateValue().stream()
                 .map(tvCtx -> (TypeDefinition.TemplateVariable) visit(tvCtx))
                 .toList();
         Type templateType = (Type) visit(ctx.typeIdentifier());
@@ -477,14 +482,14 @@ public final class Walker extends FluxusParserBaseVisitor<Node> {
     }
 
     @Override
-    public Node visitTemplateVariable(FluxusParser.TemplateVariableContext ctx) {
+    public Node visitTemplateValue(FluxusParser.TemplateValueContext ctx) {
         if (ctx.typeIdentifier() != null) {
-            return new TypeDefinition.TemplateVariable.Type(
+            return new TypeDefinition.TemplateValue.Type(
                     createSpan(ctx),
                     (Type) visit(ctx.typeIdentifier())
             );
         } else {
-            return new TypeDefinition.TemplateVariable.Expression(
+            return new TypeDefinition.TemplateValue.Expression(
                     createSpan(ctx),
                     (Expression) visit(ctx.expression())
             );

@@ -27,9 +27,7 @@ public sealed interface TypeDefinition extends Ast {
                               List<Statement.Import> imports,
                               List<TypeModifier> modifiers,
                               List<TemplateVariable> templateVariables,
-                              List<ClassFieldDefinition> fields,
-                              List<ConstructorDefinition> constructors,
-                              List<MethodDefinition> methods
+                              TypeDefinition body
     ) implements TypeDefinition {
     }
 
@@ -94,9 +92,21 @@ public sealed interface TypeDefinition extends Ast {
         ) implements TemplateVariable {
         }
 
+        record Symbol(Span span,
+                      Expression.Symbol symbolIdentifier
+        ) implements TemplateVariable {
+        }
+    }
+
+    sealed interface TemplateValue extends Node {
+        record Type(Span span,
+                    de.til7701.fluxus.ast.Type type
+        ) implements TemplateValue {
+        }
+
         record Expression(Span span,
                           de.til7701.fluxus.ast.Expression expression
-        ) implements TemplateVariable {
+        ) implements TemplateValue {
         }
     }
 

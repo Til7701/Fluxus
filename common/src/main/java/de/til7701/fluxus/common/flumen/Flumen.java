@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 @Slf4j
 public final class Flumen {
@@ -43,7 +44,7 @@ public final class Flumen {
             klassLoader.addTemplate(t, loadTemplate(t));
         }
         this.klasses = Arrays.stream(fdkClasses)
-                .map(this::loadKlass)
+                .flatMap(this::loadKlass)
                 .toList();
     }
 
@@ -55,12 +56,27 @@ public final class Flumen {
             throw new RuntimeException("Expected TypeDefinition.TemplateDefinition: " + name);
     }
 
-    private Klass loadKlass(String name) {
+    private Stream<Klass> loadKlass(String name) {
         Ast ast = loadAstFromResource(name);
         return switch (ast) {
-            case TypeDefinition.ClassDefinition classDefinition -> klassLoader.loadKlass(name, classDefinition);
-            case TypeDefinition.TemplateInstance templateInstance ->
-                    klassLoader.instantiateTemplate(name, templateInstance);
+            case TypeDefinition.ClassDefinition classDefinition ->
+                    Stream.of(klassLoader.loadKlass(name, classDefinition));
+            case TypeDefinition.TemplateInstance templateInstance -> {
+                TypeDefinition typeDefinition = klassLoader.instantiateTemplate(name, templateInstance);
+                switch (typeDefinition) {
+                    case TypeDefinition.ClassDefinition classDefinition -> {
+                        yield Stream.of(klassLoader.loadKlass(name, classDefinition));
+                    }
+                    case TypeDefinition.TemplateDefinition templateDefinition -> {
+                        klassLoader.addTemplate(name, templateDefinition);
+                        yield Stream.of();
+                    }
+                    case TypeDefinition.TemplateInstance instance -> {
+
+                        yield Stream.of();
+                    }
+                }
+            }
             default -> throw new RuntimeException("Expected ClassDefinition or TemplateInstance: " + name);
         };
     }

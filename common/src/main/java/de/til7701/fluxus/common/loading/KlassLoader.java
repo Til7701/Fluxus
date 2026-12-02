@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -29,7 +30,19 @@ public final class KlassLoader {
         templates.put(name, template);
     }
 
-    public FluxusKlass instantiateTemplate(String klassName, TypeDefinition.TemplateInstance instance) {
+    public Optional<Klass> load(String name, TypeDefinition typeDefinition) {
+        return switch (typeDefinition) {
+            case TypeDefinition.ClassDefinition classDefinition -> Optional.of(loadKlass(name, classDefinition));
+            case TypeDefinition.TemplateDefinition templateDefinition -> {
+                addTemplate(name, templateDefinition);
+                yield Optional.empty();
+            }
+            case TypeDefinition.TemplateInstance templateInstance ->
+                    load(name, instantiateTemplate(name, templateInstance));
+        };
+    }
+
+    public TypeDefinition instantiateTemplate(String klassName, TypeDefinition.TemplateInstance instance) {
         TypeDefinition.TemplateDefinition template = templates.get(instance.templateType().name());
         if (template == null) throw new RuntimeException("Template not found");
         return templateInstantiator.instantiate(klassName, template, instance);
